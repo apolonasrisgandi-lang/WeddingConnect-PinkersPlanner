@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeddingConnect — Wedding Planner System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pink:#F8D7DA;--rose:#E6B8A2;--gold:#F7E7CE;--lavender:#E6E6FA;--sage:#C8D5B9;
+  --dark:#C0626B;--darker:#9B4E56;--text:#2d2d2d;--muted:#6b7280;--border:#e5e7eb;
+  --white:#fff;--bg:#fdf8f5;--card:#fff;--sidebar:#fff;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+/* SIDEBAR */
+#sidebar{width:220px;min-height:100vh;background:var(--dark);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sb-brand{padding:20px 16px;border-bottom:1px solid rgba(255,255,255,.15)}
+.sb-brand h1{font-size:16px;font-weight:700;color:#fff;letter-spacing:.3px}
+.sb-brand p{font-size:11px;color:rgba(255,255,255,.6);margin-top:2px}
+.sb-nav{flex:1;padding:12px 0;overflow-y:auto}
+.sb-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;color:rgba(255,255,255,.75);font-size:13px;transition:all .15s;border-left:3px solid transparent}
+.sb-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.sb-item.active{background:rgba(255,255,255,.15);color:#fff;border-left-color:#F7E7CE}
+.sb-item i{font-size:16px;width:18px;text-align:center}
+.sb-section{padding:6px 16px 2px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.4);margin-top:6px}
+
+/* MAIN */
+#main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+#topbar{background:var(--white);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+#topbar h2{font-size:17px;font-weight:600;color:var(--text)}
+#topbar p{font-size:12px;color:var(--muted)}
+#content{padding:28px;flex:1}
+
+/* SECTIONS */
+.section{display:none}
+.section.active{display:block}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.kpi-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:16px;border-top:3px solid var(--dark)}
+.kpi-card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-card .value{font-size:22px;font-weight:700;color:var(--dark)}
+.kpi-card .sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* TABLE */
+.table-card{background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:24px}
+.table-header{padding:16px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap}
+.table-header h3{font-size:14px;font-weight:600}
+.table-header .actions{display:flex;gap:8px;align-items:center}
+.search-box{border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;width:200px;outline:none}
+.search-box:focus{border-color:var(--dark)}
+.btn{border:none;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--dark);color:#fff}
+.btn-primary:hover{background:var(--darker)}
+.btn-secondary{background:var(--gold);color:var(--dark);border:1px solid var(--rose)}
+.btn-secondary:hover{background:var(--rose)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-danger{background:#fee2e2;color:#b91c1c}
+.btn-danger:hover{background:#fecaca}
+
+table{width:100%;border-collapse:collapse}
+th{background:#fdf2f2;font-size:12px;font-weight:600;color:var(--dark);text-align:left;padding:10px 14px;border-bottom:1px solid var(--border)}
+td{font-size:13px;padding:10px 14px;border-bottom:1px solid #f3f4f6;vertical-align:middle;color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fdf8f5}
+.table-scroll{overflow-x:auto}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-green{background:#dcfce7;color:#15803d}
+.badge-blue{background:#dbeafe;color:#1d4ed8}
+.badge-yellow{background:#fef9c3;color:#92400e}
+.badge-red{background:#fee2e2;color:#b91c1c}
+.badge-purple{background:#f3e8ff;color:#7c3aed}
+.badge-gray{background:#f3f4f6;color:#4b5563}
+.badge-rose{background:#ffe4e6;color:#be123c}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;padding:28px;width:90%;max-width:560px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:600;margin-bottom:20px;color:var(--dark)}
+.modal-footer{margin-top:24px;display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:var(--muted)}
+input,select,textarea{border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;outline:none;font-family:inherit;color:var(--text);background:#fff;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--dark)}
+textarea{resize:vertical;min-height:80px}
+
+/* PROGRESS BAR */
+.progress-wrap{background:#f3f4f6;border-radius:10px;height:8px;overflow:hidden;width:100%;min-width:80px}
+.progress-bar{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--dark),var(--rose));transition:width .3s}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:#1f2937;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;z-index:999;display:none;animation:slideup .2s ease}
+@keyframes slideup{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* DASHBOARD CHARTS PLACEHOLDER */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:20px}
+.chart-card h4{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:16px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:10px;font-size:12px}
+.bar-label{width:110px;color:var(--muted);text-align:right;flex-shrink:0;font-size:11px}
+.bar-track{flex:1;background:#f3f4f6;border-radius:6px;height:18px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--dark),var(--rose));display:flex;align-items:center;justify-content:flex-end;padding-right:6px}
+.bar-fill span{font-size:10px;color:#fff;font-weight:600}
+.pie-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pie-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px}
+.pie-legend-item{font-size:12px;color:var(--muted);display:flex;align-items:center}
+.donut-wrap{display:flex;align-items:center;gap:20px}
+
+/* RATING STARS */
+.stars{color:#f59e0b;letter-spacing:1px}
+
+/* ATTENDANCE STATUS */
+.check-btn{border:none;background:none;cursor:pointer;font-size:18px;padding:2px 6px;border-radius:6px}
+.check-btn:hover{background:#f3f4f6}
+
+@media(max-width:768px){
+  #sidebar{width:0;overflow:hidden}
+  #main{margin-left:0}
+  .form-grid{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-grid{grid-template-columns:1fr}
+}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sb-brand">
+    <h1>💍 WeddingConnect</h1>
+    <p>by PinkersPlanner</p>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section">Overview</div>
+    <div class="sb-item active" data-section="dashboard"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+    <div class="sb-section">Management</div>
+    <div class="sb-item" data-section="clients"><i class="ti ti-users"></i> Clients</div>
+    <div class="sb-item" data-section="projects"><i class="ti ti-calendar-event"></i> Projects</div>
+    <div class="sb-item" data-section="vendors"><i class="ti ti-building-store"></i> Vendors</div>
+    <div class="sb-item" data-section="tasks"><i class="ti ti-checklist"></i> Tasks</div>
+    <div class="sb-section">Finance</div>
+    <div class="sb-item" data-section="budget"><i class="ti ti-wallet"></i> Budget</div>
+    <div class="sb-item" data-section="revenue"><i class="ti ti-chart-bar"></i> Revenue</div>
+    <div class="sb-section">Event</div>
+    <div class="sb-item" data-section="invitations"><i class="ti ti-mail"></i> Invitations</div>
+    <div class="sb-item" data-section="rsvp"><i class="ti ti-heart"></i> RSVP</div>
+    <div class="sb-item" data-section="guests"><i class="ti ti-id-badge"></i> Guest List</div>
+    <div class="sb-item" data-section="attendance"><i class="ti ti-scan"></i> Attendance</div>
+    <div class="sb-item" data-section="satisfaction"><i class="ti ti-star"></i> Satisfaction</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div>
+      <h2 id="page-title">Dashboard</h2>
+      <p id="page-sub">Wedding Planner Business Overview</p>
+    </div>
+    <div style="font-size:12px;color:var(--muted)">Bali, Indonesia &nbsp;|&nbsp; IDR Currency</div>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="sec-dashboard">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h4>Revenue vs Cost vs Profit (IDR)</h4>
+          <div class="bar-chart" id="chart-rev"></div>
+        </div>
+        <div class="chart-card">
+          <h4>RSVP Status</h4>
+          <canvas id="chart-rsvp" width="260" height="180" style="display:block;margin:0 auto"></canvas>
+          <div class="pie-legend" id="rsvp-legend"></div>
+        </div>
+        <div class="chart-card">
+          <h4>Project Progress</h4>
+          <div class="bar-chart" id="chart-proj"></div>
+        </div>
+        <div class="chart-card">
+          <h4>Satisfaction by Category</h4>
+          <div class="bar-chart" id="chart-sat"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="section" id="sec-clients">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Client Database</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search clients…" id="search-clients">
+            <button class="btn btn-primary" onclick="openModal('client')"><i class="ti ti-plus"></i> Add Client</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table id="tbl-clients">
+          <thead><tr><th>ID</th><th>Couple</th><th>Phone</th><th>Wedding Date</th><th>Venue</th><th>Guests</th><th>Package</th><th>Planner</th><th>Budget (IDR)</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-clients"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="section" id="sec-projects">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Wedding Projects</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search projects…" id="search-projects">
+            <button class="btn btn-primary" onclick="openModal('project')"><i class="ti ti-plus"></i> Add Project</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table id="tbl-projects">
+          <thead><tr><th>ID</th><th>Couple</th><th>Venue</th><th>Wedding Date</th><th>Planner</th><th>Progress</th><th>Days Left</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-projects"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- VENDORS -->
+    <div class="section" id="sec-vendors">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Vendor Management</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search vendors…" id="search-vendors">
+            <button class="btn btn-primary" onclick="openModal('vendor')"><i class="ti ti-plus"></i> Add Vendor</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>ID</th><th>Vendor Name</th><th>Category</th><th>Contact</th><th>Phone</th><th>Contract (IDR)</th><th>Payment</th><th>Notes</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-vendors"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- BUDGET -->
+    <div class="section" id="sec-budget">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Budget Planning</h3>
+          <div class="actions">
+            <button class="btn btn-primary" onclick="openModal('budget')"><i class="ti ti-plus"></i> Add Budget</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Client</th><th>Budget Target</th><th>Venue</th><th>Catering</th><th>Decoration</th><th>Photography</th><th>Videography</th><th>Makeup</th><th>Entertainment</th><th>Transport</th><th>Misc</th><th>Total Cost</th><th>Usage</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-budget"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- REVENUE -->
+    <div class="section" id="sec-revenue">
+      <div class="kpi-grid" id="rev-kpi"></div>
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Revenue & Profit Analysis</h3>
+          <button class="btn btn-primary" onclick="openModal('revenue')"><i class="ti ti-plus"></i> Add Entry</button>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Client ID</th><th>Client Name</th><th>Revenue (IDR)</th><th>Cost (IDR)</th><th>Profit (IDR)</th><th>Margin %</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-revenue"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="section" id="sec-tasks">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Task & Timeline Tracker</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search tasks…" id="search-tasks">
+            <button class="btn btn-primary" onclick="openModal('task')"><i class="ti ti-plus"></i> Add Task</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Client</th><th>Task</th><th>Assigned To</th><th>Due Date</th><th>Completion Date</th><th>Status</th><th>Days Overdue</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-tasks"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- INVITATIONS -->
+    <div class="section" id="sec-invitations">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Invitation Management</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search invitations…" id="search-invitations">
+            <button class="btn btn-primary" onclick="openModal('invitation')"><i class="ti ti-plus"></i> Add Invitation</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>ID</th><th>Guest Name</th><th>Category</th><th>Phone</th><th>Client ID</th><th>Status</th><th>Date Sent</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-invitations"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- RSVP -->
+    <div class="section" id="sec-rsvp">
+      <div class="kpi-grid" id="rsvp-kpi"></div>
+      <div class="table-card">
+        <div class="table-header">
+          <h3>RSVP Responses</h3>
+          <button class="btn btn-primary" onclick="openModal('rsvp')"><i class="ti ti-plus"></i> Add RSVP</button>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Guest Name</th><th>Client ID</th><th>RSVP Status</th><th># Attendees</th><th>Response Date</th><th>Special Request</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-rsvp"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- GUESTS -->
+    <div class="section" id="sec-guests">
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Guest List</h3>
+          <div class="actions">
+            <input class="search-box" type="text" placeholder="Search guests…" id="search-guests">
+            <button class="btn btn-primary" onclick="openModal('guest')"><i class="ti ti-plus"></i> Add Guest</button>
+          </div>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Guest Name</th><th>Category</th><th>Table No</th><th>RSVP Status</th><th>Check-In</th><th>Client ID</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-guests"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div class="section" id="sec-attendance">
+      <div class="kpi-grid" id="att-kpi"></div>
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Attendance Tracking</h3>
+          <button class="btn btn-primary" onclick="openModal('attendance')"><i class="ti ti-plus"></i> Add Record</button>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Guest ID</th><th>Guest Name</th><th>Category</th><th>Table</th><th>Check-In Time</th><th>Status</th><th>Client ID</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-attendance"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- SATISFACTION -->
+    <div class="section" id="sec-satisfaction">
+      <div class="kpi-grid" id="sat-kpi"></div>
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Guest Satisfaction Survey</h3>
+          <button class="btn btn-primary" onclick="openModal('satisfaction')"><i class="ti ti-plus"></i> Add Survey</button>
+        </div>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Guest Name</th><th>Client ID</th><th>Food</th><th>Decor</th><th>Entertainment</th><th>Service</th><th>Overall</th><th>Comments</th><th>Actions</th></tr></thead>
+          <tbody id="tbody-satisfaction"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+  </div><!-- end content -->
+</div><!-- end main -->
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box">
+    <h3 id="modal-title">Add Record</h3>
+    <div id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ── DATA ─────────────────────────────────────────────────────────── */
+const DB = {
+  clients:[
+    {id:"CLI001",bride:"Putri Maharani",groom:"Aditya Pratama",phone:"+62-812-1111-0001",email:"putri.maharani@email.com",date:"2025-03-15",venue:"The Apurva Kempinski Bali",guests:300,pkg:"Premium Package",planner:"Sari Dewi",budget:500000000,status:"Completed"},
+    {id:"CLI002",bride:"Ayu Puspitasari",groom:"Dimas Nugraha",phone:"+62-813-2222-0002",email:"ayu.puspitasari@email.com",date:"2025-03-20",venue:"AYANA Resort Bali",guests:250,pkg:"Deluxe Package",planner:"Rina Kartika",budget:350000000,status:"Confirmed"},
+    {id:"CLI003",bride:"Nabila Rahma",groom:"Yoga Prasetyo",phone:"+62-814-3333-0003",email:"nabila.rahma@email.com",date:"2025-04-14",venue:"Grand Hyatt Bali",guests:400,pkg:"Grand Package",planner:"Sari Dewi",budget:750000000,status:"Confirmed"},
+    {id:"CLI004",bride:"Intan Permata",groom:"Bagas Mahendra",phone:"+62-815-4444-0004",email:"intan.permata@email.com",date:"2025-04-24",venue:"Bali Beach Hotel Sanur",guests:200,pkg:"Standard Package",planner:"Maya Sari",budget:250000000,status:"Consultation"},
+    {id:"CLI005",bride:"Dea Anggraini",groom:"Reza Firmansyah",phone:"+62-816-5555-0005",email:"dea.anggraini@email.com",date:"2025-05-10",venue:"The Westin Resort Nusa Dua Bali",guests:350,pkg:"Premium Package",planner:"Rina Kartika",budget:600000000,status:"Consultation"},
+    {id:"CLI006",bride:"Citra Lestari",groom:"Rizky Saputra",phone:"+62-816-5555-0006",email:"citra.lestari@email.com",date:"2025-05-12",venue:"AYANA Resort Bali",guests:280,pkg:"Deluxe Package",planner:"Maya Sari",budget:400000000,status:"Planning"},
+    {id:"CLI007",bride:"Shania Putri",groom:"Fajar Ramadhan",phone:"+62-816-5555-0007",email:"shania.putri@email.com",date:"2025-05-30",venue:"The Westin Resort Nusa Dua Bali",guests:320,pkg:"Premium Package",planner:"Sari Dewi",budget:550000000,status:"Cancelled"},
+    {id:"CLI008",bride:"Bella Maharani",groom:"Kevin Pratama",phone:"+62-816-5555-0008",email:"bella.maharani@email.com",date:"2025-06-18",venue:"InterContinental Bali Resort",guests:180,pkg:"Standard Package",planner:"Maya Sari",budget:225000000,status:"Planning"},
+    {id:"CLI009",bride:"Nanda Permata",groom:"Dewa Putra",phone:"+62-816-5555-0009",email:"nanda.permata@email.com",date:"2025-07-05",venue:"Renaissance Bali Uluwatu Resort & Spa",guests:400,pkg:"Grand Package",planner:"Rina Kartika",budget:800000000,status:"Planning"},
+    {id:"CLI010",bride:"Salsabila Rahma",groom:"Aldi Mahendra",phone:"+62-816-5555-0010",email:"salsabila.rahma@email.com",date:"2025-07-05",venue:"Grand Hyatt Bali",guests:350,pkg:"Premium Package",planner:"Sari Dewi",budget:600000000,status:"Inquiry"},
+    {id:"CLI011",bride:"Kartika Dewi",groom:"Bayu Prakoso",phone:"+62-816-5555-0011",email:"kartika.dewi@email.com",date:"2025-07-20",venue:"Merusaka Nusa Dua",guests:220,pkg:"Standard Package",planner:"Maya Sari",budget:275000000,status:"Planning"},
+    {id:"CLI012",bride:"Fitri Handayani",groom:"Reza Akbar",phone:"+62-816-5555-0012",email:"fitri.handayani@email.com",date:"2025-08-08",venue:"Bali Beach Hotel Sanur",guests:250,pkg:"Deluxe Package",planner:"Rina Kartika",budget:350000000,status:"Planning"},
+    {id:"CLI013",bride:"Maharani Putri",groom:"Yoga Firmansyah",phone:"+62-816-5555-0013",email:"maharani.putri@email.com",date:"2025-08-22",venue:"The Apurva Kempinski Bali",guests:500,pkg:"Luxury Package",planner:"Sari Dewi",budget:1100000000,status:"Planning"},
+    {id:"CLI014",bride:"Rani Kusuma",groom:"Arif Setiawan",phone:"+62-816-5555-0014",email:"rani.kusuma@email.com",date:"2025-09-14",venue:"AYANA Resort Bali",guests:270,pkg:"Deluxe Package",planner:"Maya Sari",budget:375000000,status:"Planning"},
+    {id:"CLI015",bride:"Alexandra",groom:"Mikhael",phone:"+62-816-5555-0015",email:"Alexandra@email.com",date:"2025-09-25",venue:"Villa Plenilunio Bali",guests:300,pkg:"Premium Package",planner:"Rina Kartika",budget:500000000,status:"Planning"},
+  ],
+  projects:[
+    {id:"CLI001",bride:"Putri Maharani",groom:"Aditya Pratama",venue:"The Apurva Kempinski Bali",date:"2025-03-15",planner:"Ester",progress:100,status:"Completed"},
+    {id:"CLI002",bride:"Ayu Puspitasari",groom:"Dimas Nugraha",venue:"AYANA Resort Bali",date:"2025-03-20",planner:"Ertin",progress:100,status:"Completed"},
+    {id:"CLI003",bride:"Nabila Rahma",groom:"Yoga Prasetyo",venue:"Grand Hyatt Bali",date:"2025-04-14",planner:"Fahmi",progress:45,status:"In Progress"},
+    {id:"CLI004",bride:"Intan Permata",groom:"Bagas Mahendra",venue:"Bali Beach Hotel Sanur",date:"2025-04-24",planner:"Stef",progress:40,status:"In Progress"},
+    {id:"CLI005",bride:"Dea Anggraini",groom:"Reza Firmansyah",venue:"The Westin Resort Nusa Dua",date:"2025-05-10",planner:"Ester",progress:90,status:"In Progress"},
+    {id:"CLI006",bride:"Citra Lestari",groom:"Rizky Saputra",venue:"AYANA Resort Bali",date:"2025-05-12",planner:"Ertin",progress:90,status:"In Progress"},
+    {id:"CLI007",bride:"Shania Putri",groom:"Fajar Ramadhan",venue:"The Westin Resort Nusa Dua Bali",date:"2025-05-30",planner:"Fahmi",progress:80,status:"In Progress"},
+    {id:"CLI008",bride:"Bella Maharani",groom:"Kevin Pratama",venue:"InterContinental Bali Resort",date:"2025-06-18",planner:"Stef",progress:80,status:"In Progress"},
+    {id:"CLI009",bride:"Nanda Permata",groom:"Dewa Putra",venue:"Renaissance Bali Uluwatu Resort & Spa",date:"2025-07-05",planner:"Ester",progress:0,status:"Not Started"},
+    {id:"CLI010",bride:"Salsabila Rahma",groom:"Aldi Mahendra",venue:"Grand Hyatt Bali",date:"2025-07-05",planner:"Ertin",progress:50,status:"In Progress"},
+    {id:"CLI011",bride:"Kartika Dewi",groom:"Bayu Prakoso",venue:"Merusaka Nusa Dua",date:"2025-07-20",planner:"Fahmi",progress:60,status:"In Progress"},
+    {id:"CLI012",bride:"Fitri Handayani",groom:"Reza Akbar",venue:"Bali Beach Hotel Sanur",date:"2025-08-08",planner:"Stef",progress:0,status:"Not Started"},
+    {id:"CLI013",bride:"Maharani Putri",groom:"Yoga Firmansyah",venue:"The Apurva Kempinski Bali",date:"2025-08-22",planner:"Ester",progress:81,status:"In Progress"},
+    {id:"CLI014",bride:"Rani Kusuma",groom:"Arif Setiawan",venue:"AYANA Resort Bali",date:"2025-09-14",planner:"Ertin",progress:0,status:"Not Started"},
+    {id:"CLI015",bride:"Alexandra",groom:"Mikhael",venue:"Villa Plenilunio Bali",date:"2025-09-25",planner:"Fahmi",progress:95,status:"In Progress"},
+  ],
+  vendors:[
+    {id:"VND001",name:"Bali Blossom Decoration",category:"Decoration",contact:"Made Suartini",phone:"+62-811-234567",contract:45000000,payment:"Paid",notes:"Premium floral & decor"},
+    {id:"VND002",name:"Dewata Wedding Decor",category:"Decoration",contact:"Wayan Sukadana",phone:"+62-812-345678",contract:38000000,payment:"Partial",notes:"Balinese traditional decor"},
+    {id:"VND003",name:"Bali Royal Catering",category:"Catering",contact:"Nyoman Astawa",phone:"+62-813-456789",contract:120000000,payment:"Paid",notes:"International & local cuisine"},
+    {id:"VND004",name:"Nusantara Catering",category:"Catering",contact:"Ketut Wirawan",phone:"+62-814-567890",contract:95000000,payment:"Unpaid",notes:"Indonesian cuisine specialist"},
+    {id:"VND005",name:"Bali Moments Photography",category:"Photography",contact:"Gede Mahendra",phone:"+62-815-678901",contract:25000000,payment:"Paid",notes:"Artistic & documentary"},
+    {id:"VND006",name:"Bali Dream Films",category:"Videography",contact:"Putu Sanjaya",phone:"+62-816-789012",contract:30000000,payment:"Partial",notes:"Cinematic wedding films"},
+    {id:"VND007",name:"Ayu Bridal Makeup",category:"Makeup Artist",contact:"Ni Luh Ayu",phone:"+62-817-890123",contract:15000000,payment:"Paid",notes:"Bridal & bridesmaids makeup"},
+    {id:"VND008",name:"Bali Harmony Music",category:"Entertainment",contact:"Komang Arta",phone:"+62-818-901234",contract:20000000,payment:"Paid",notes:"Live band & traditional music"},
+    {id:"VND009",name:"Bali Luxury Transport",category:"Transportation",contact:"Wayan Dharma",phone:"+62-819-012345",contract:12000000,payment:"Unpaid",notes:"Luxury car & shuttle"},
+  ],
+  budget:[
+    {clientId:"CLI001",clientName:"Putri & Aditya",target:750000000,venue:120000000,catering:180000000,decoration:90000000,photography:25000000,videography:30000000,makeup:15000000,entertainment:20000000,transport:12000000,misc:28000000},
+    {clientId:"CLI002",clientName:"Ayu & Dimas",target:500000000,venue:85000000,catering:130000000,decoration:70000000,photography:22000000,videography:25000000,makeup:14000000,entertainment:18000000,transport:10000000,misc:16000000},
+    {clientId:"CLI003",clientName:"Nabila & Yoga",target:900000000,venue:150000000,catering:220000000,decoration:110000000,photography:28000000,videography:35000000,makeup:18000000,entertainment:25000000,transport:15000000,misc:40000000},
+    {clientId:"CLI004",clientName:"Intan & Bagas",target:350000000,venue:60000000,catering:95000000,decoration:55000000,photography:18000000,videography:20000000,makeup:12000000,entertainment:15000000,transport:8000000,misc:12000000},
+    {clientId:"CLI005",clientName:"Alexandra & Mikhael",target:650000000,venue:100000000,catering:165000000,decoration:85000000,photography:26000000,videography:30000000,makeup:16000000,entertainment:22000000,transport:12000000,misc:24000000},
+  ],
+  revenue:[
+    {clientId:"CLI001",clientName:"Putri Maharani & Aditya Pratama",revenue:750000000,cost:620000000},
+    {clientId:"CLI002",clientName:"Ayu Puspitasari & Dimas Nugraha",revenue:500000000,cost:390000000},
+    {clientId:"CLI003",clientName:"Nabila Rahma & Yoga Prasetyo",revenue:900000000,cost:741000000},
+    {clientId:"CLI004",clientName:"Intan Permata & Bagas Mahendra",revenue:350000000,cost:295000000},
+    {clientId:"CLI005",clientName:"Dea Anggraini & Reza Firmansyah",revenue:650000000,cost:480000000},
+    {clientId:"CLI006",clientName:"Citra Lestari & Rizky Saputra",revenue:550000000,cost:445000000},
+    {clientId:"CLI007",clientName:"Shania Putri & Fajar Ramadhan",revenue:700000000,cost:560000000},
+    {clientId:"CLI008",clientName:"Bella Maharani & Kevin Pratama",revenue:275000000,cost:225000000},
+    {clientId:"CLI009",clientName:"Nanda Permata & Dewa Putra",revenue:950000000,cost:780000000},
+    {clientId:"CLI010",clientName:"Salsabila Rahma & Aldi Mahendra",revenue:650000000,cost:510000000},
+    {clientId:"CLI011",clientName:"Kartika Dewi & Bayu Prakoso",revenue:320000000,cost:260000000},
+    {clientId:"CLI012",clientName:"Fitri Handayani & Reza Akbar",revenue:450000000,cost:355000000},
+    {clientId:"CLI013",clientName:"Maharani Putri & Yoga Firmansyah",revenue:1250000000,cost:980000000},
+    {clientId:"CLI014",clientName:"Rani Kusuma & Arif Setiawan",revenue:420000000,cost:340000000},
+    {clientId:"CLI015",clientName:"Alexandra & Mikhael",revenue:600000000,cost:480000000},
+  ],
+  tasks:[
+    {clientId:"CLI001",task:"Venue Booking Confirmed",assigned:"Ester",due:"2024-12-01",completed:"2025-01-27",status:"Completed"},
+    {clientId:"CLI001",task:"Vendor Contracts Signed",assigned:"Ertin",due:"2024-12-06",completed:"2025-02-01",status:"Completed"},
+    {clientId:"CLI001",task:"Invitation Cards Printed",assigned:"Fahmi",due:"2025-03-03",completed:"",status:"In Progress"},
+    {clientId:"CLI002",task:"Catering Menu Finalized",assigned:"Stef",due:"2025-03-12",completed:"",status:"In Progress"},
+    {clientId:"CLI002",task:"Decoration Design Approved",assigned:"Ester",due:"2025-03-27",completed:"",status:"Not Started"},
+    {clientId:"CLI002",task:"Photography Package Confirmed",assigned:"Ertin",due:"2025-03-29",completed:"",status:"Not Started"},
+    {clientId:"CLI003",task:"Venue Site Visit",assigned:"Fahmi",due:"2025-04-16",completed:"",status:"Not Started"},
+    {clientId:"CLI003",task:"Guest List Finalized",assigned:"Stef",due:"2025-05-05",completed:"2025-02-01",status:"Completed"},
+    {clientId:"CLI003",task:"Entertainment Booking",assigned:"Ester",due:"2025-05-23",completed:"2025-02-11",status:"Completed"},
+    {clientId:"CLI004",task:"Initial Consultation",assigned:"Ertin",due:"2025-05-23",completed:"2025-02-11",status:"Completed"},
+    {clientId:"CLI004",task:"Budget Approval",assigned:"Fahmi",due:"2025-06-07",completed:"",status:"In Progress"},
+    {clientId:"CLI005",task:"Kickoff Meeting",assigned:"Stef",due:"2025-06-25",completed:"",status:"In Progress"},
+    {clientId:"CLI005",task:"Vendor Shortlisting",assigned:"Ester",due:"2025-07-09",completed:"",status:"Not Started"},
+  ],
+  invitations:[
+    {id:"INV001",guest:"Bapak & Ibu Santoso",category:"Family",phone:"+62-811-111-2222",clientId:"CLI001",status:"Delivered",dateSent:"2025-05-19"},
+    {id:"INV002",guest:"Keluarga Wijaya",category:"Family",phone:"+62-811-222-3333",clientId:"CLI001",status:"Opened",dateSent:"2025-05-22"},
+    {id:"INV003",guest:"Rombongan Pratama",category:"Family",phone:"+62-811-333-4444",clientId:"CLI001",status:"Opened",dateSent:"2025-05-24"},
+    {id:"INV004",guest:"Kelompok Sahabat Putri",category:"Friends",phone:"+62-812-444-5555",clientId:"CLI001",status:"Delivered",dateSent:"2025-05-26"},
+    {id:"INV005",guest:"Komunitas Bisnis",category:"Business Partner",phone:"+62-813-555-6666",clientId:"CLI001",status:"Sent",dateSent:"2025-05-29"},
+    {id:"INV006",guest:"VIP Tamu Kehormatan",category:"VIP",phone:"+62-814-666-7777",clientId:"CLI001",status:"Delivered",dateSent:"2025-06-01"},
+    {id:"INV007",guest:"Keluarga Besar Nugraha",category:"Family",phone:"+62-811-777-8888",clientId:"CLI002",status:"Opened",dateSent:"2025-06-05"},
+    {id:"INV008",guest:"Sahabat Ayu",category:"Friends",phone:"+62-812-888-9999",clientId:"CLI002",status:"Delivered",dateSent:"2025-06-07"},
+    {id:"INV009",guest:"Rekan Kerja Dimas",category:"Business Partner",phone:"+62-813-999-0000",clientId:"CLI002",status:"Sent",dateSent:"2025-06-09"},
+    {id:"INV010",guest:"Undangan VIP Ayana",category:"VIP",phone:"+62-814-000-1111",clientId:"CLI002",status:"Opened",dateSent:"2025-06-12"},
+  ],
+  rsvp:[
+    {guest:"Bapak & Ibu Santoso",clientId:"CLI015",status:"Attending",attendees:2,date:"2025-05-24",request:"Vegetarian menu please"},
+    {guest:"Keluarga Wijaya",clientId:"CLI015",status:"Attending",attendees:4,date:"2025-05-26",request:"Near family table"},
+    {guest:"Rombongan Pratama",clientId:"CLI015",status:"Attending",attendees:2,date:"2025-05-29",request:"-"},
+    {guest:"Kelompok Sahabat Putri",clientId:"CLI015",status:"Not Attending",attendees:0,date:"2025-06-01",request:"Family seating area"},
+    {guest:"Komunitas Bisnis",clientId:"CLI015",status:"Attending",attendees:8,date:"2025-06-05",request:"Need extra chairs"},
+    {guest:"VIP Tamu Kehormatan",clientId:"CLI015",status:"Attending",attendees:5,date:"2025-06-09",request:"-"},
+    {guest:"Keluarga Besar Nugraha",clientId:"CLI015",status:"Attending",attendees:1,date:"2025-06-11",request:"-"},
+    {guest:"Sahabat Ayu",clientId:"CLI015",status:"Attending",attendees:0,date:"2025-06-14",request:"Overseas trip"},
+    {guest:"Rekan Kerja Dimas",clientId:"CLI015",status:"Attending",attendees:2,date:"2025-06-16",request:"Vegetarian meal"},
+    {guest:"Nendrik",clientId:"CLI015",status:"Attending",attendees:3,date:"2025-06-19",request:"Confirming schedule"},
+  ],
+  guests:[
+    {name:"Bapak & Ibu Santoso",category:"Family",table:"1",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Keluarga Wijaya",category:"Family",table:"2",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Rombongan Pratama",category:"Family",table:"3",rsvp:"Not Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Kelompok Sahabat Putri",category:"Friends",table:"0",rsvp:"Attending",checkin:"Not Arrived",clientId:"CLI015"},
+    {name:"Komunitas Bisnis",category:"Business Partner",table:"4",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"VIP Tamu Kehormatan",category:"VIP",table:"VIP-1",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Keluarga Besar Nugraha",category:"Family",table:"6",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Sahabat Ayu",category:"Friends",table:"7",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Rekan Kerja Dimas",category:"Business Partner",table:"8",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+    {name:"Undangan VIP Ayana",category:"VIP",table:"9",rsvp:"Attending",checkin:"Arrived",clientId:"CLI015"},
+  ],
+  attendance:[
+    {id:"GST001",name:"Bapak & Ibu Santoso",category:"Family",table:"1",time:"17:42",status:"Present",clientId:"CLI015"},
+    {id:"GST002",name:"Keluarga Wijaya",category:"Family",table:"2",time:"16:18",status:"Present",clientId:"CLI015"},
+    {id:"GST003",name:"Rombongan Pratama",category:"Family",table:"3",time:"17:03",status:"Present",clientId:"CLI015"},
+    {id:"GST004",name:"Kelompok Sahabat Putri",category:"Friends",table:"0",time:"16:54",status:"Present",clientId:"CLI015"},
+    {id:"GST005",name:"Komunitas Bisnis",category:"Business Partner",table:"4",time:"17:28",status:"Present",clientId:"CLI015"},
+    {id:"GST006",name:"VIP Tamu Kehormatan",category:"VIP",table:"5",time:"16:07",status:"Present",clientId:"CLI015"},
+    {id:"GST007",name:"Keluarga Besar Nugraha",category:"Family",table:"6",time:"17:55",status:"Present",clientId:"CLI015"},
+    {id:"GST008",name:"Sahabat Ayu",category:"Friends",table:"7",time:"16:31",status:"Present",clientId:"CLI015"},
+    {id:"GST009",name:"Rekan Kerja Dimas",category:"Business Partner",table:"8",time:"17:10",status:"Present",clientId:"CLI015"},
+    {id:"GST010",name:"Undangan VIP Ayana",category:"VIP",table:"9",time:"16:45",status:"Present",clientId:"CLI015"},
+    {id:"GST020",name:"Stephanie Aurelia",category:"Friends",table:"VIP-1",time:"16:38",status:"Absent",clientId:"CLI015"},
+    {id:"GST024",name:"Christopher Santoso",category:"Business Partner",table:"-",time:"16:48",status:"Absent",clientId:"CLI015"},
+  ],
+  satisfaction:[
+    {name:"Bapak & Ibu Santoso",clientId:"CLI015",food:5,decor:5,entertainment:4,service:5,overall:5,comments:"Excellent wedding! Food was amazing",date:"2025-09-25"},
+    {name:"Keluarga Wijaya",clientId:"CLI015",food:4,decor:5,entertainment:5,service:4,overall:5,comments:"Beautiful decoration, great service",date:"2025-09-25"},
+    {name:"Rombongan Pratama",clientId:"CLI015",food:5,decor:4,entertainment:4,service:5,overall:4,comments:"Very organized and professional",date:"2025-09-25"},
+    {name:"Kelompok Sahabat Putri",clientId:"CLI015",food:4,decor:5,entertainment:3,service:4,overall:4,comments:"Entertainment could be better",date:"2025-09-25"},
+    {name:"Komunitas Bisnis",clientId:"CLI015",food:5,decor:5,entertainment:5,service:5,overall:5,comments:"Perfect event! Highly recommend",date:"2025-09-25"},
+    {name:"VIP Tamu Kehormatan",clientId:"CLI015",food:4,decor:4,entertainment:4,service:4,overall:4,comments:"Good overall experience",date:"2025-09-25"},
+    {name:"Keluarga Besar Nugraha",clientId:"CLI015",food:5,decor:4,entertainment:4,service:5,overall:4,comments:"Excellent wedding! Food was amazing.",date:"2025-09-25"},
+    {name:"Sahabat Ayu",clientId:"CLI015",food:4,decor:5,entertainment:3,service:4,overall:4,comments:"Beautiful decoration and excellent service.",date:"2025-09-25"},
+    {name:"Rekan Kerja Dimas",clientId:"CLI015",food:5,decor:4,entertainment:3,service:4,overall:3,comments:"Very organized and professional event.",date:"2025-09-25"},
+    {name:"Undangan VIP Ayana",clientId:"CLI015",food:5,decor:3,entertainment:3,service:3,overall:4,comments:"Entertainment could be improved, but overall great.",date:"2025-09-25"},
+    {name:"Bapak & Ibu Wijaya",clientId:"CLI015",food:5,decor:5,entertainment:5,service:5,overall:5,comments:"Perfect wedding celebration. Everything ran smoothly.",date:"2025-09-25"},
+    {name:"Keluarga Santika",clientId:"CLI015",food:4,decor:5,entertainment:5,service:5,overall:4,comments:"The venue was stunning and well prepared.",date:"2025-09-25"},
+  ]
+};
+
+/* ── UTILITIES ────────────────────────────────────────────────────── */
+const idr=n=>n==null||n===''?'—':'Rp '+Number(n).toLocaleString('id-ID');
+const pct=n=>(n*100).toFixed(1)+'%';
+const avg=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;
+const stars=n=>'★'.repeat(Math.round(n))+'☆'.repeat(5-Math.round(n));
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+function daysLeft(d){const diff=Math.ceil((new Date(d)-new Date())/(86400000));return diff}
+function daysBadge(d,status){
+  if(status==='Completed')return '<span class="badge badge-green">Done</span>';
+  const days=daysLeft(d);
+  if(days<0)return `<span class="badge badge-red">Overdue ${Math.abs(days)}d</span>`;
+  if(days<=7)return `<span class="badge badge-yellow">${days}d left</span>`;
+  return `<span class="badge badge-gray">${days}d left</span>`;
+}
+function statusBadge(s){
+  const map={Completed:'green',Confirmed:'blue',Planning:'yellow',Consultation:'purple',Inquiry:'gray',Cancelled:'red','In Progress':'yellow','Not Started':'gray','Paid':'green','Partial':'yellow','Unpaid':'red','Attending':'green','Not Attending':'red','Pending':'yellow','Arrived':'green','Not Arrived':'gray','Present':'green','Absent':'red','Sent':'gray','Delivered':'blue','Opened':'green'};
+  return `<span class="badge badge-${map[s]||'gray'}">${s}</span>`;
+}
+function progressBar(p){
+  return `<div style="display:flex;align-items:center;gap:8px"><div class="progress-wrap"><div class="progress-bar" style="width:${p}%"></div></div><span style="font-size:11px;color:var(--muted);white-space:nowrap">${p}%</span></div>`;
+}
+
+/* ── NAVIGATION ───────────────────────────────────────────────────── */
+const sections={
+  dashboard:{title:'Dashboard',sub:'Business Overview & KPIs'},
+  clients:{title:'Client Database',sub:'Manage wedding clients'},
+  projects:{title:'Wedding Projects',sub:'Track project progress'},
+  vendors:{title:'Vendor Management',sub:'Manage vendors & contracts'},
+  budget:{title:'Budget Planning',sub:'Track budgets & costs'},
+  revenue:{title:'Revenue & Profit',sub:'Financial analysis'},
+  tasks:{title:'Task & Timeline',sub:'Track tasks & deadlines'},
+  invitations:{title:'Invitation Management',sub:'Manage guest invitations'},
+  rsvp:{title:'RSVP Responses',sub:'Track guest confirmations'},
+  guests:{title:'Guest List',sub:'Manage seating & check-in'},
+  attendance:{title:'Attendance Tracking',sub:'Monitor event attendance'},
+  satisfaction:{title:'Guest Satisfaction',sub:'Survey results & scores'},
+};
+document.querySelectorAll('.sb-item').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const sec=el.dataset.section;
+    document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById('sec-'+sec).classList.add('active');
+    document.getElementById('page-title').textContent=sections[sec].title;
+    document.getElementById('page-sub').textContent=sections[sec].sub;
+    renderSection(sec);
+  });
+});
+
+/* ── RENDER FUNCTIONS ─────────────────────────────────────────────── */
+function renderSection(sec){
+  const fns={dashboard:renderDashboard,clients:renderClients,projects:renderProjects,
+    vendors:renderVendors,budget:renderBudget,revenue:renderRevenue,tasks:renderTasks,
+    invitations:renderInvitations,rsvp:renderRSVP,guests:renderGuests,
+    attendance:renderAttendance,satisfaction:renderSatisfaction};
+  if(fns[sec])fns[sec]();
+}
+
+function setKPI(id,data){
+  document.getElementById(id).innerHTML=data.map(k=>`
+    <div class="kpi-card">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      ${k.sub?`<div class="sub">${k.sub}</div>`:''}
+    </div>`).join('');
+}
+
+/* DASHBOARD */
+function renderDashboard(){
+  const active=DB.clients.filter(c=>['Planning','Confirmed','Consultation'].includes(c.status)).length;
+  const upcoming=DB.projects.filter(p=>p.status!=='Completed').length;
+  const completed=DB.clients.filter(c=>c.status==='Completed').length;
+  const totalInv=DB.invitations.length;
+  const sentInv=DB.invitations.filter(i=>['Sent','Delivered','Opened'].includes(i.status)).length;
+  const confirmedRsvp=DB.rsvp.filter(r=>r.status==='Attending').length;
+  const declinedRsvp=DB.rsvp.filter(r=>r.status==='Not Attending').length;
+  const checkedIn=DB.guests.filter(g=>g.checkin==='Arrived').length;
+  const attRate=DB.attendance.length?DB.attendance.filter(a=>a.status==='Present').length/DB.attendance.length:0;
+  const satScore=avg(DB.satisfaction.map(s=>s.overall));
+  const totalRev=DB.revenue.reduce((a,b)=>a+b.revenue,0);
+  const totalCost=DB.revenue.reduce((a,b)=>a+b.cost,0);
+  const totalProfit=totalRev-totalCost;
+
+  setKPI('kpi-grid',[
+    {label:'💍 Active Clients',value:active,sub:`${completed} completed`},
+    {label:'📅 Upcoming Weddings',value:upcoming,sub:'in progress'},
+    {label:'📨 Invitations Sent',value:sentInv,sub:`of ${totalInv} total`},
+    {label:'🎉 RSVP Confirmed',value:confirmedRsvp,sub:`${declinedRsvp} declined`},
+    {label:'📍 Guests Checked-In',value:checkedIn,sub:(attRate*100).toFixed(1)+'% rate'},
+    {label:'⭐ Satisfaction',value:satScore.toFixed(2)+'/5',sub:'overall score'},
+    {label:'💰 Total Revenue',value:idr(totalRev),sub:'all weddings'},
+    {label:'📈 Total Profit',value:idr(totalProfit),sub:pct(totalProfit/totalRev||0)+' margin'},
+  ]);
+
+  // Revenue chart
+  const revMax=Math.max(...DB.revenue.map(r=>r.revenue));
+  document.getElementById('chart-rev').innerHTML=DB.revenue.slice(0,8).map(r=>{
+    const name=r.clientName.split(' & ')[0];
+    return `<div class="bar-row">
+      <div class="bar-label">${name}</div>
+      <div style="flex:1">
+        <div style="margin-bottom:2px"><div class="bar-track"><div class="bar-fill" style="width:${(r.revenue/revMax*100).toFixed(0)}%;background:linear-gradient(90deg,#C0626B,#E6B8A2)"><span>${idr(r.revenue).replace('Rp ','Rp')}</span></div></div></div>
+        <div style="display:flex;gap:8px;margin-top:2px">
+          <div class="bar-track" style="height:12px"><div class="bar-fill" style="width:${(r.cost/revMax*100).toFixed(0)}%;background:#E6B8A2;height:100%"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // RSVP pie via canvas
+  const cv=document.getElementById('chart-rsvp');
+  const ctx=cv.getContext('2d');
+  const att=DB.rsvp.filter(r=>r.status==='Attending').length;
+  const notAtt=DB.rsvp.filter(r=>r.status==='Not Attending').length;
+  const pend=DB.rsvp.filter(r=>r.status==='Pending').length;
+  const total=att+notAtt+pend||1;
+  const slices=[{v:att,c:'#C8D5B9',l:'Attending'},{v:notAtt,c:'#F8D7DA',l:'Not Attending'},{v:pend,c:'#F7E7CE',l:'Pending'}];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  let start=0;const cx2=cv.width/2,cy2=cv.height/2,r2=70;
+  slices.forEach(s=>{
+    if(!s.v)return;
+    const angle=(s.v/total)*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx2,cy2);ctx.arc(cx2,cy2,r2,start,start+angle);ctx.closePath();
+    ctx.fillStyle=s.c;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+    start+=angle;
+  });
+  document.getElementById('rsvp-legend').innerHTML=slices.map(s=>`<span class="pie-legend-item"><span class="pie-dot" style="background:${s.c}"></span>${s.l}: ${s.v}</span>`).join('');
+
+  // Project progress chart
+  document.getElementById('chart-proj').innerHTML=DB.projects.slice(0,8).map(p=>`
+    <div class="bar-row">
+      <div class="bar-label">${p.bride.split(' ')[0]}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p.progress}%"><span>${p.progress}%</span></div></div>
+    </div>`).join('');
+
+  // Satisfaction chart
+  const cats=['food','decor','entertainment','service','overall'];
+  const catMax=5;
+  document.getElementById('chart-sat').innerHTML=cats.map(cat=>{
+    const a=avg(DB.satisfaction.map(s=>s[cat]));
+    return `<div class="bar-row">
+      <div class="bar-label">${cat.charAt(0).toUpperCase()+cat.slice(1)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(a/catMax*100).toFixed(0)}%;background:linear-gradient(90deg,#C8D5B9,#6B8F5E)"><span>${a.toFixed(2)}</span></div></div>
+    </div>`;
+  }).join('');
+}
+
+/* CLIENTS */
+function renderClients(filter=''){
+  const data=filter?DB.clients.filter(c=>(c.bride+c.groom+c.venue+c.status).toLowerCase().includes(filter.toLowerCase())):DB.clients;
+  document.getElementById('tbody-clients').innerHTML=data.map((c,i)=>`<tr>
+    <td>${c.id}</td>
+    <td><strong>${c.bride}</strong><br><span style="color:var(--muted);font-size:12px">& ${c.groom}</span></td>
+    <td>${c.phone}</td>
+    <td>${c.date}</td>
+    <td style="max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.venue}</td>
+    <td>${c.guests}</td>
+    <td><span class="badge badge-purple">${c.pkg}</span></td>
+    <td>${c.planner}</td>
+    <td>${idr(c.budget)}</td>
+    <td>${statusBadge(c.status)}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('client',${DB.clients.indexOf(c)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('client',${DB.clients.indexOf(c)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* PROJECTS */
+function renderProjects(filter=''){
+  const data=filter?DB.projects.filter(p=>(p.bride+p.groom+p.venue).toLowerCase().includes(filter)):DB.projects;
+  document.getElementById('tbody-projects').innerHTML=data.map((p,i)=>`<tr>
+    <td>${p.id}</td>
+    <td><strong>${p.bride}</strong><br><span style="color:var(--muted);font-size:12px">& ${p.groom}</span></td>
+    <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.venue}</td>
+    <td>${p.date}</td>
+    <td>${p.planner}</td>
+    <td style="min-width:140px">${progressBar(p.progress)}</td>
+    <td>${daysBadge(p.date,p.status)}</td>
+    <td>${statusBadge(p.status)}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('project',${DB.projects.indexOf(p)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('project',${DB.projects.indexOf(p)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* VENDORS */
+function renderVendors(filter=''){
+  const data=filter?DB.vendors.filter(v=>(v.name+v.category+v.contact).toLowerCase().includes(filter)):DB.vendors;
+  document.getElementById('tbody-vendors').innerHTML=data.map(v=>`<tr>
+    <td>${v.id}</td><td><strong>${v.name}</strong></td>
+    <td><span class="badge badge-purple">${v.category}</span></td>
+    <td>${v.contact}</td><td>${v.phone}</td>
+    <td>${idr(v.contract)}</td>
+    <td>${statusBadge(v.payment)}</td>
+    <td style="max-width:160px;font-size:12px;color:var(--muted)">${v.notes}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('vendor',${DB.vendors.indexOf(v)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('vendor',${DB.vendors.indexOf(v)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* BUDGET */
+function renderBudget(){
+  document.getElementById('tbody-budget').innerHTML=DB.budget.map(b=>{
+    const total=b.venue+b.catering+b.decoration+b.photography+b.videography+b.makeup+b.entertainment+b.transport+b.misc;
+    const usage=total/b.target;
+    const uBadge=usage<0.9?'badge-green':usage<=1?'badge-yellow':'badge-red';
+    return `<tr>
+      <td><strong>${b.clientId}</strong><br><span style="font-size:12px;color:var(--muted)">${b.clientName}</span></td>
+      <td>${idr(b.target)}</td><td>${idr(b.venue)}</td><td>${idr(b.catering)}</td>
+      <td>${idr(b.decoration)}</td><td>${idr(b.photography)}</td><td>${idr(b.videography)}</td>
+      <td>${idr(b.makeup)}</td><td>${idr(b.entertainment)}</td><td>${idr(b.transport)}</td>
+      <td>${idr(b.misc)}</td><td><strong>${idr(total)}</strong></td>
+      <td><span class="badge ${uBadge}">${(usage*100).toFixed(1)}%</span></td>
+      <td><button class="btn btn-sm btn-secondary" onclick="editRecord('budget',${DB.budget.indexOf(b)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('budget',${DB.budget.indexOf(b)})">Del</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* REVENUE */
+function renderRevenue(){
+  const totalRev=DB.revenue.reduce((a,b)=>a+b.revenue,0);
+  const totalCost=DB.revenue.reduce((a,b)=>a+b.cost,0);
+  const totalProfit=totalRev-totalCost;
+  const avgMargin=avg(DB.revenue.map(r=>(r.revenue-r.cost)/r.revenue));
+  setKPI('rev-kpi',[
+    {label:'Total Revenue',value:idr(totalRev)},
+    {label:'Total Cost',value:idr(totalCost)},
+    {label:'Total Profit',value:idr(totalProfit)},
+    {label:'Avg Profit Margin',value:pct(avgMargin)},
+  ]);
+  document.getElementById('tbody-revenue').innerHTML=DB.revenue.map(r=>{
+    const profit=r.revenue-r.cost;
+    const margin=profit/r.revenue;
+    const mBadge=margin>0.2?'badge-green':margin>0.1?'badge-yellow':'badge-red';
+    return `<tr>
+      <td>${r.clientId}</td>
+      <td>${r.clientName}</td>
+      <td>${idr(r.revenue)}</td>
+      <td>${idr(r.cost)}</td>
+      <td><strong>${idr(profit)}</strong></td>
+      <td><span class="badge ${mBadge}">${pct(margin)}</span></td>
+      <td><button class="btn btn-sm btn-secondary" onclick="editRecord('revenue',${DB.revenue.indexOf(r)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('revenue',${DB.revenue.indexOf(r)})">Del</button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* TASKS */
+function renderTasks(filter=''){
+  const data=filter?DB.tasks.filter(t=>(t.clientId+t.task+t.assigned).toLowerCase().includes(filter)):DB.tasks;
+  document.getElementById('tbody-tasks').innerHTML=data.map(t=>`<tr>
+    <td>${t.clientId}</td>
+    <td><strong>${t.task}</strong></td>
+    <td>${t.assigned}</td>
+    <td>${t.due}</td>
+    <td>${t.completed||'—'}</td>
+    <td>${statusBadge(t.status)}</td>
+    <td>${daysBadge(t.due,t.status)}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('task',${DB.tasks.indexOf(t)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('task',${DB.tasks.indexOf(t)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* INVITATIONS */
+function renderInvitations(filter=''){
+  const data=filter?DB.invitations.filter(i=>(i.guest+i.category+i.clientId).toLowerCase().includes(filter)):DB.invitations;
+  document.getElementById('tbody-invitations').innerHTML=data.map(inv=>`<tr>
+    <td>${inv.id}</td>
+    <td><strong>${inv.guest}</strong></td>
+    <td><span class="badge badge-blue">${inv.category}</span></td>
+    <td>${inv.phone}</td>
+    <td>${inv.clientId}</td>
+    <td>${statusBadge(inv.status)}</td>
+    <td>${inv.dateSent||'—'}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('invitation',${DB.invitations.indexOf(inv)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('invitation',${DB.invitations.indexOf(inv)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* RSVP */
+function renderRSVP(){
+  const att=DB.rsvp.filter(r=>r.status==='Attending').length;
+  const notAtt=DB.rsvp.filter(r=>r.status==='Not Attending').length;
+  const pend=DB.rsvp.filter(r=>r.status==='Pending').length;
+  const totalAtt=DB.rsvp.filter(r=>r.status==='Attending').reduce((a,b)=>a+b.attendees,0);
+  setKPI('rsvp-kpi',[
+    {label:'Attending',value:att},
+    {label:'Not Attending',value:notAtt},
+    {label:'Pending',value:pend},
+    {label:'Total Guests Coming',value:totalAtt},
+  ]);
+  document.getElementById('tbody-rsvp').innerHTML=DB.rsvp.map(r=>`<tr>
+    <td><strong>${r.guest}</strong></td>
+    <td>${r.clientId}</td>
+    <td>${statusBadge(r.status)}</td>
+    <td>${r.attendees}</td>
+    <td>${r.date||'—'}</td>
+    <td style="max-width:160px;font-size:12px;color:var(--muted)">${r.request||'—'}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('rsvp',${DB.rsvp.indexOf(r)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('rsvp',${DB.rsvp.indexOf(r)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* GUESTS */
+function renderGuests(filter=''){
+  const data=filter?DB.guests.filter(g=>(g.name+g.category+g.clientId).toLowerCase().includes(filter)):DB.guests;
+  document.getElementById('tbody-guests').innerHTML=data.map(g=>`<tr>
+    <td><strong>${g.name}</strong></td>
+    <td><span class="badge badge-blue">${g.category}</span></td>
+    <td>${g.table}</td>
+    <td>${statusBadge(g.rsvp)}</td>
+    <td>${statusBadge(g.checkin)}</td>
+    <td>${g.clientId}</td>
+    <td>
+      <button class="btn btn-sm btn-secondary" onclick="editRecord('guest',${DB.guests.indexOf(g)})">Edit</button>
+      <button class="btn btn-sm ${g.checkin==='Arrived'?'btn-danger':'btn-primary'}" onclick="toggleCheckin(${DB.guests.indexOf(g)})">${g.checkin==='Arrived'?'Uncheck':'Check In'}</button>
+    </td>
+  </tr>`).join('');
+}
+
+function toggleCheckin(idx){
+  DB.guests[idx].checkin=DB.guests[idx].checkin==='Arrived'?'Not Arrived':'Arrived';
+  renderGuests();toast('Check-in status updated!');
+}
+
+/* ATTENDANCE */
+function renderAttendance(){
+  const present=DB.attendance.filter(a=>a.status==='Present').length;
+  const absent=DB.attendance.filter(a=>a.status==='Absent').length;
+  const total=DB.attendance.length;
+  setKPI('att-kpi',[
+    {label:'Total Tracked',value:total},
+    {label:'Present',value:present},
+    {label:'Absent',value:absent},
+    {label:'Attendance Rate',value:total?(present/total*100).toFixed(1)+'%':'0%'},
+  ]);
+  document.getElementById('tbody-attendance').innerHTML=DB.attendance.map(a=>`<tr>
+    <td>${a.id}</td>
+    <td><strong>${a.name}</strong></td>
+    <td><span class="badge badge-blue">${a.category}</span></td>
+    <td>${a.table}</td>
+    <td>${a.time||'—'}</td>
+    <td>${statusBadge(a.status)}</td>
+    <td>${a.clientId}</td>
+    <td>
+      <button class="btn btn-sm btn-secondary" onclick="editRecord('attendance',${DB.attendance.indexOf(a)})">Edit</button>
+      <button class="btn btn-sm ${a.status==='Present'?'btn-danger':'btn-primary'}" onclick="toggleAttendance(${DB.attendance.indexOf(a)})">${a.status==='Present'?'Mark Absent':'Mark Present'}</button>
+    </td>
+  </tr>`).join('');
+}
+
+function toggleAttendance(idx){
+  DB.attendance[idx].status=DB.attendance[idx].status==='Present'?'Absent':'Present';
+  renderAttendance();toast('Attendance updated!');
+}
+
+/* SATISFACTION */
+function renderSatisfaction(){
+  const cats=['food','decor','entertainment','service','overall'];
+  setKPI('sat-kpi',cats.map(c=>({
+    label:c.charAt(0).toUpperCase()+c.slice(1)+' Avg',
+    value:avg(DB.satisfaction.map(s=>s[c])).toFixed(2)+'/5',
+    sub:stars(avg(DB.satisfaction.map(s=>s[c])))
+  })));
+  document.getElementById('tbody-satisfaction').innerHTML=DB.satisfaction.map(s=>`<tr>
+    <td><strong>${s.name}</strong></td>
+    <td>${s.clientId}</td>
+    <td><span class="stars">${stars(s.food)}</span></td>
+    <td><span class="stars">${stars(s.decor)}</span></td>
+    <td><span class="stars">${stars(s.entertainment)}</span></td>
+    <td><span class="stars">${stars(s.service)}</span></td>
+    <td><span class="stars">${stars(s.overall)}</span> <strong>${s.overall}</strong></td>
+    <td style="max-width:180px;font-size:12px;color:var(--muted)">${s.comments}</td>
+    <td><button class="btn btn-sm btn-secondary" onclick="editRecord('satisfaction',${DB.satisfaction.indexOf(s)})">Edit</button> <button class="btn btn-sm btn-danger" onclick="deleteRecord('satisfaction',${DB.satisfaction.indexOf(s)})">Del</button></td>
+  </tr>`).join('');
+}
+
+/* ── MODAL SYSTEM ─────────────────────────────────────────────────── */
+let _modalType='', _modalIdx=-1;
+
+const FORMS={
+  client:{title:'Client',fields:[
+    {n:'id',l:'Client ID',t:'text'},{n:'bride',l:'Bride Name',t:'text'},{n:'groom',l:'Groom Name',t:'text'},
+    {n:'phone',l:'Phone',t:'text'},{n:'email',l:'Email',t:'email'},{n:'date',l:'Wedding Date',t:'date'},
+    {n:'venue',l:'Venue',t:'text',full:true},{n:'guests',l:'# Guests',t:'number'},{n:'pkg',l:'Package',t:'select',opts:['Standard Package','Deluxe Package','Premium Package','Grand Package','Luxury Package']},
+    {n:'planner',l:'Planner',t:'select',opts:['Sari Dewi','Rina Kartika','Maya Sari','Ester','Ertin','Fahmi','Stef']},
+    {n:'budget',l:'Budget (IDR)',t:'number'},{n:'status',l:'Status',t:'select',opts:['Inquiry','Consultation','Planning','Confirmed','Completed','Cancelled']},
+  ]},
+  project:{title:'Project',fields:[
+    {n:'id',l:'Project ID',t:'text'},{n:'bride',l:'Bride Name',t:'text'},{n:'groom',l:'Groom Name',t:'text'},
+    {n:'venue',l:'Venue',t:'text',full:true},{n:'date',l:'Wedding Date',t:'date'},
+    {n:'planner',l:'Planner',t:'select',opts:['Ester','Ertin','Fahmi','Stef']},
+    {n:'progress',l:'Progress (%)',t:'number'},{n:'status',l:'Status',t:'select',opts:['Not Started','In Progress','Completed']},
+  ]},
+  vendor:{title:'Vendor',fields:[
+    {n:'id',l:'Vendor ID',t:'text'},{n:'name',l:'Vendor Name',t:'text',full:true},
+    {n:'category',l:'Category',t:'select',opts:['Decoration','Catering','Photography','Videography','Makeup Artist','Entertainment','Transportation']},
+    {n:'contact',l:'Contact Person',t:'text'},{n:'phone',l:'Phone',t:'text'},
+    {n:'contract',l:'Contract Value (IDR)',t:'number'},{n:'payment',l:'Payment Status',t:'select',opts:['Paid','Partial','Unpaid']},
+    {n:'notes',l:'Notes',t:'text',full:true},
+  ]},
+  budget:{title:'Budget',fields:[
+    {n:'clientId',l:'Client ID',t:'text'},{n:'clientName',l:'Client Name',t:'text'},
+    {n:'target',l:'Budget Target (IDR)',t:'number'},{n:'venue',l:'Venue Cost',t:'number'},
+    {n:'catering',l:'Catering Cost',t:'number'},{n:'decoration',l:'Decoration Cost',t:'number'},
+    {n:'photography',l:'Photography Cost',t:'number'},{n:'videography',l:'Videography Cost',t:'number'},
+    {n:'makeup',l:'Makeup Cost',t:'number'},{n:'entertainment',l:'Entertainment Cost',t:'number'},
+    {n:'transport',l:'Transport Cost',t:'number'},{n:'misc',l:'Misc Cost',t:'number'},
+  ]},
+  revenue:{title:'Revenue Entry',fields:[
+    {n:'clientId',l:'Client ID',t:'text'},{n:'clientName',l:'Client Name',t:'text',full:true},
+    {n:'revenue',l:'Revenue (IDR)',t:'number'},{n:'cost',l:'Total Cost (IDR)',t:'number'},
+  ]},
+  task:{title:'Task',fields:[
+    {n:'clientId',l:'Client ID',t:'text'},{n:'task',l:'Task Name',t:'text',full:true},
+    {n:'assigned',l:'Assigned To',t:'select',opts:['Ester','Ertin','Fahmi','Stef','Sari Dewi','Rina Kartika','Maya Sari']},
+    {n:'due',l:'Due Date',t:'date'},{n:'completed',l:'Completion Date',t:'date'},
+    {n:'status',l:'Status',t:'select',opts:['Not Started','In Progress','Completed']},
+  ]},
+  invitation:{title:'Invitation',fields:[
+    {n:'id',l:'Invitation ID',t:'text'},{n:'guest',l:'Guest Name',t:'text',full:true},
+    {n:'category',l:'Category',t:'select',opts:['Family','Friends','VIP','Business Partner','Colleague','Community']},
+    {n:'phone',l:'Phone',t:'text'},{n:'clientId',l:'Client ID',t:'text'},
+    {n:'status',l:'Status',t:'select',opts:['Not Sent','Sent','Delivered','Opened']},
+    {n:'dateSent',l:'Date Sent',t:'date'},
+  ]},
+  rsvp:{title:'RSVP Response',fields:[
+    {n:'guest',l:'Guest Name',t:'text'},{n:'clientId',l:'Client ID',t:'text'},
+    {n:'status',l:'RSVP Status',t:'select',opts:['Attending','Not Attending','Pending']},
+    {n:'attendees',l:'# Attendees',t:'number'},{n:'date',l:'Response Date',t:'date'},
+    {n:'request',l:'Special Request',t:'text',full:true},
+  ]},
+  guest:{title:'Guest',fields:[
+    {n:'name',l:'Guest Name',t:'text',full:true},{n:'category',l:'Category',t:'select',opts:['Family','Friends','VIP','Business Partner','Colleague','Community']},
+    {n:'table',l:'Table No',t:'text'},{n:'rsvp',l:'RSVP Status',t:'select',opts:['Attending','Not Attending','Pending']},
+    {n:'checkin',l:'Check-In Status',t:'select',opts:['Arrived','Not Arrived']},{n:'clientId',l:'Client ID',t:'text'},
+  ]},
+  attendance:{title:'Attendance',fields:[
+    {n:'id',l:'Guest ID',t:'text'},{n:'name',l:'Guest Name',t:'text'},
+    {n:'category',l:'Category',t:'select',opts:['Family','Friends','VIP','Business Partner','Colleague','Community']},
+    {n:'table',l:'Table No',t:'text'},{n:'time',l:'Check-In Time',t:'text'},
+    {n:'status',l:'Status',t:'select',opts:['Present','Absent']},{n:'clientId',l:'Client ID',t:'text'},
+  ]},
+  satisfaction:{title:'Satisfaction Survey',fields:[
+    {n:'name',l:'Guest Name',t:'text'},{n:'clientId',l:'Client ID',t:'text'},
+    {n:'food',l:'Food Rating (1-5)',t:'number'},{n:'decor',l:'Decoration Rating (1-5)',t:'number'},
+    {n:'entertainment',l:'Entertainment Rating (1-5)',t:'number'},{n:'service',l:'Service Rating (1-5)',t:'number'},
+    {n:'overall',l:'Overall Rating (1-5)',t:'number'},{n:'comments',l:'Comments',t:'textarea',full:true},{n:'date',l:'Survey Date',t:'date'},
+  ]},
+};
+
+function buildForm(type, data={}){
+  const form=FORMS[type];
+  return `<div class="form-grid">${form.fields.map(f=>`
+    <div class="form-group ${f.full?'full':''}">
+      <label>${f.l}</label>
+      ${f.t==='select'?`<select id="f_${f.n}">${f.opts.map(o=>`<option ${data[f.n]===o?'selected':''}>${o}</option>`).join('')}</select>`:
+        f.t==='textarea'?`<textarea id="f_${f.n}">${data[f.n]||''}</textarea>`:
+        `<input type="${f.t}" id="f_${f.n}" value="${data[f.n]!=null?data[f.n]:''}">`}
+    </div>`).join('')}
+  </div>`;
+}
+
+function openModal(type, idx=-1){
+  _modalType=type; _modalIdx=idx;
+  const form=FORMS[type];
+  document.getElementById('modal-title').textContent=(idx>=0?'Edit ':'')+form.title;
+  const data=idx>=0?DB[type+'s'?type+'s':type][idx]:{};
+  const dsKey={client:'clients',project:'projects',vendor:'vendors',budget:'budget',revenue:'revenue',task:'tasks',invitation:'invitations',rsvp:'rsvp',guest:'guests',attendance:'attendance',satisfaction:'satisfaction'};
+  const rec=idx>=0?DB[dsKey[type]][idx]:{};
+  document.getElementById('modal-body').innerHTML=buildForm(type,rec);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open')}
+
+function saveModal(){
+  const type=_modalType;
+  const dsKey={client:'clients',project:'projects',vendor:'vendors',budget:'budget',revenue:'revenue',task:'tasks',invitation:'invitations',rsvp:'rsvp',guest:'guests',attendance:'attendance',satisfaction:'satisfaction'};
+  const key=dsKey[type];
+  const fields=FORMS[type].fields;
+  const rec={};
+  fields.forEach(f=>{
+    const el=document.getElementById('f_'+f.n);
+    let v=el?el.value:'';
+    if(f.t==='number')v=v===''?0:Number(v);
+    rec[f.n]=v;
+  });
+  if(_modalIdx>=0){DB[key][_modalIdx]=rec;}
+  else{DB[key].push(rec);}
+  closeModal();
+  const sec=document.querySelector('.sb-item.active').dataset.section;
+  renderSection(sec);
+  toast(_modalIdx>=0?'Record updated!':'Record added!');
+}
+
+function editRecord(type, idx){openModal(type,idx);}
+
+function deleteRecord(type, idx){
+  const dsKey={client:'clients',project:'projects',vendor:'vendors',budget:'budget',revenue:'revenue',task:'tasks',invitation:'invitations',rsvp:'rsvp',guest:'guests',attendance:'attendance',satisfaction:'satisfaction'};
+  if(!confirm('Delete this record?'))return;
+  DB[dsKey[type]].splice(idx,1);
+  const sec=document.querySelector('.sb-item.active').dataset.section;
+  renderSection(sec);
+  toast('Record deleted.');
+}
+
+/* ── SEARCH ───────────────────────────────────────────────────────── */
+['clients','projects','vendors','tasks','invitations','guests'].forEach(id=>{
+  const el=document.getElementById('search-'+id);
+  if(el)el.addEventListener('input',e=>{
+    const v=e.target.value.toLowerCase();
+    const fn={clients:renderClients,projects:renderProjects,vendors:renderVendors,tasks:renderTasks,invitations:renderInvitations,guests:renderGuests};
+    if(fn[id])fn[id](v);
+  });
+});
+
+/* ── CLOSE MODAL ON BG ────────────────────────────────────────────── */
+document.getElementById('modal-overlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+/* ── INIT ─────────────────────────────────────────────────────────── */
+renderDashboard();
+</script>
+</body>
+</html>
